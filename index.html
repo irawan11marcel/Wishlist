@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Journey | 🌙✨</title>
+    <style>
+        :root {
+            --primary-bg: #e3f2fd; /* Biru Muda Dasar */
+            --accent-yellow: #fdd835; /* Kuning */
+            --pastel-pink: #ffdae0; /* Merah Muda Pastel */
+            --dark-blue: #1565c0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: var(--primary-bg); color: #333; }
+        
+        /* Login Screen */
+        #login-screen { position: fixed; inset: 0; background: var(--primary-bg); z-index: 1000; display: flex; align-items: center; justify-content: center; }
+        .login-card { text-align: center; padding: 40px; border-radius: 20px; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 90%; max-width: 400px; border: 3px solid var(--accent-yellow); }
+        .login-card h2 { margin-bottom: 20px; color: var(--dark-blue); }
+
+        /* Header - SEKARANG MERAH MUDA PASTEL */
+        header { background: var(--pastel-pink); padding: 40px 20px; text-align: center; color: #555; border-bottom: 5px solid var(--accent-yellow); }
+        header h1 { color: #d81b60; }
+        
+        /* Container */
+        .container { max-width: 800px; margin: 20px auto; padding: 0 20px; }
+        
+        /* Form Tambah */
+        .wish-form { background: white; padding: 20px; border-radius: 15px; margin-bottom: 30px; border-left: 10px solid var(--accent-yellow); box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        input, textarea, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #ccc; font-family: Arial, sans-serif; }
+        
+        /* Tombol Umum */
+        button { background: var(--accent-yellow); color: #333; border: none; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        button:hover { background: #fbc02d; }
+
+        /* Wishlist Cards */
+        .wish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .wish-card { background: white; border-radius: 15px; padding: 20px; position: relative; border: 1px solid #ddd; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .wish-card.realized { border: 3px solid #4CAF50; background: #f1f8e9; }
+        .badge { position: absolute; top: 10px; right: 10px; font-size: 1.2rem; }
+        
+        /* Image Display */
+        .wish-card img { width: 100%; height: 180px; object-fit: cover; border-radius: 10px; margin-top: 10px; display: none; }
+        .wish-card.realized img { display: block; }
+
+        /* TOMBOL TANDAI TEREALISASI - SEKARANG WARNA KUNING */
+        .btn-realize { background: var(--accent-yellow) !important; color: #333 !important; margin-top: 15px; }
+        .btn-realize:hover { background: #fbc02d !important; }
+
+        /* Form Realisasi */
+        .realize-form { margin-top: 15px; padding-top: 15px; border-top: 1px dashed #ccc; display: none; }
+        .realize-form.active { display: block; }
+        
+        .caption-text { font-style: italic; color: #555; margin-top: 10px; padding: 10px; background: #fffde7; border-radius: 5px; border-left: 3px solid var(--accent-yellow); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h2>🌙 Masuk ✨</h2>
+            <input type="password" id="pass-input" placeholder="Masukkan Sandi...">
+            <button onclick="checkPass()">MASUK</button>
+        </div>
+    </div>
+
+    <div id="main-content" style="display:none;">
+        <header>
+            <h1>Mimpi Kita 🌙</h1>
+            <p>Daftar tujuan dan rencana masa depan ✨</p>
+        </header>
+
+        <div class="container">
+            <div class="wish-form">
+                <h3 style="color: var(--dark-blue);">Tambah Rencana Baru</h3>
+                <input type="text" id="wish-title" placeholder="Nama Tujuan (Misal: Liburan Bareng)">
+                <input type="text" id="wish-loc" placeholder="Lokasi (Misal: Bali)">
+                <button onclick="addWish()">SIMPAN RENCANA</button>
+            </div>
+
+            <div class="wish-grid" id="wish-list"></div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+
+    <script>
+        // MASUKKAN CONFIG FIREBASE ANDA DI SINI
+        const firebaseConfig = {
+            apiKey: "AIzaSyBVqyV4MmdDvA-mA21QU6QCvQEVrT_Ga3o",
+            authDomain: "ourwishlist-4f605.firebaseapp.com",
+            databaseURL: "https://ourwishlist-4f605-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ourwishlist-4f605",
+            storageBucket: "ourwishlist-4f605.firebasestorage.app",
+            messagingSenderId: "926960383916",
+            appId: "1:926960383916:web:f70c2f0a3740121beaac09",
+            measurementId: "G-KJZJFFJ88X"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database().ref("wishes_v2");
+
+        function checkPass() {
+            const pass = document.getElementById('pass-input').value;
+            if(pass === 'Kita') { // Ganti sandi jika perlu
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-content').style.display = 'block';
+                syncData();
+            } else { alert("Sandi salah!"); }
+        }
+
+        function addWish() {
+            const title = document.getElementById('wish-title').value;
+            const loc = document.getElementById('wish-loc').value;
+            if(!title || !loc) return alert("Mohon isi tujuan dan lokasi!");
+
+            db.push({
+                title: title,
+                location: loc,
+                isDone: false,
+                image: '',
+                caption: '',
+                timestamp: Date.now()
+            });
+
+            document.getElementById('wish-title').value = '';
+            document.getElementById('wish-loc').value = '';
+        }
+
+        function syncData() {
+            db.on('value', (snapshot) => {
+                const list = document.getElementById('wish-list');
+                list.innerHTML = '';
+                const data = snapshot.val();
+                for(let id in data) {
+                    const item = data[id];
+                    const cardHtml = `
+                        <div class="wish-card ${item.isDone ? 'realized' : ''}">
+                            <div class="badge">${item.isDone ? '🌙' : '✨'}</div>
+                            <h3 style="color: var(--dark-blue);">${item.title}</h3>
+                            <p>📍 ${item.location}</p>
+                            
+                            ${item.image ? `<img src="${item.image}">` : ''}
+                            ${item.caption ? `<div class="caption-text">"${item.caption}"</div>` : ''}
+
+                            ${!item.isDone ? `
+                                <button class="btn-realize" onclick="showRealizeForm('${id}')">Tandai Terealisasi</button>
+                            ` : `
+                                <button onclick="deleteWish('${id}')" style="margin-top:15px; background:#f44336; color:white;">Hapus</button>
+                            `}
+
+                            <div id="form-${id}" class="realize-form">
+                                <textarea id="cap-${id}" placeholder="Tulis kenangan/caption di sini..."></textarea>
+                                <p style="font-size: 12px; margin-bottom: 5px;">Unggah Foto Kenangan:</p>
+                                <input type="file" id="img-${id}" accept="image/*">
+                                <button onclick="saveRealization('${id}')">SIMPAN KENANGAN</button>
+                            </div>
+                        </div>
+                    `;
+                    list.insertAdjacentHTML('afterbegin', cardHtml);
+                }
+            });
+        }
+
+        function showRealizeForm(id) {
+            document.getElementById(`form-${id}`).classList.add('active');
+        }
+
+        function saveRealization(id) {
+            const caption = document.getElementById(`cap-${id}`).value;
+            const file = document.getElementById(`img-${id}`).files[0];
+
+            if(!caption) return alert("Tulis caption dulu ya!");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                db.child(id).update({
+                    isDone: true,
+                    caption: caption,
+                    image: e.target.result || ''
+                });
+            };
+
+            if(file) {
+                reader.readAsDataURL(file);
+            } else {
+                db.child(id).update({ isDone: true, caption: caption, image: '' });
+            }
+        }
+
+        function deleteWish(id) {
+            if(confirm("Hapus wishlist ini?")) db.child(id).remove();
+        }
+    </script>
+</body>
+</html>
